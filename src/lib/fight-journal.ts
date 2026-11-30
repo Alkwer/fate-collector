@@ -204,5 +204,21 @@ export function prepareFightSave(journal: FightJournal, invocation: InvocationSn
 export const journalWriteLock = 'fate-collector.fight-journal-write'
 export async function withFightJournalWrite<T>(operation: () => T): Promise<T> {
   if (!navigator.locks) throw new Error('Fight journal writes require browser lock support.')
-  return navigator.locks.request(journalWriteLock, operation)
+  return navigator.locks.request(journalWriteLock, async () => {
+    try {
+      return operation()
+    } finally {
+      // Firefox publishes localStorage changes at the end of the writing task.
+      // Hold the lock until that checkpoint before another tab reads the journal.
+      await new Promise<void>(resolve => {
+        const channel = new MessageChannel()
+        channel.port1.onmessage = () => {
+          channel.port1.close()
+          channel.port2.close()
+          resolve()
+        }
+        channel.port2.postMessage(null)
+      })
+    }
+  })
 }

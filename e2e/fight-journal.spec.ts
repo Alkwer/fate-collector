@@ -223,6 +223,11 @@ test('serializes simultaneous saves of different fields and asks which overlappi
   await openFightJournal(page)
   await expect(first.getByLabel('Boss name')).toHaveValue('Boss from second tab')
   await expect(first.getByLabel('Loot observed')).toHaveValue('none')
+  await page.reload()
+  const restored = await openFightJournal(page)
+  await expect(restored.getByLabel('Boss name')).toHaveValue('Boss from second tab')
+  await expect(restored.getByLabel('Game version')).toHaveValue('3.30.0c')
+  await expect(restored.getByLabel('Loot observed')).toHaveValue('none')
 })
 
 test('offers explicit resume and discard after reload with the draft isolated to its editing tab', async ({ page, context }) => {
