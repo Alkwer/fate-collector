@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { newOffer, newCard } from '../shared/offers'
-import { HELPER_VERSION } from '../src/lib/helper-version'
+import { HELPER_RELEASE, HELPER_VERSION } from '../src/lib/helper-version'
 
 async function helperCapture(page: Page, possibleRepeat = false) {
   return page.evaluate(possibleRepeat => {
@@ -73,11 +73,11 @@ test('helper import auto-fills text, saves evidence, survives reload, and avoids
   await expect(page.getByAltText('Captured Fate offer')).toBeVisible()
   const helperUpdate = page.getByRole('complementary', { name: 'Windows helper update' })
   await expect(helperUpdate.getByText('Newer Windows helper available', { exact: true })).toBeVisible()
-  await expect(helperUpdate.locator(':scope > p').filter({ hasText: 'locate a dimmed Fates counter' })).toBeVisible()
+  await expect(helperUpdate.locator(':scope > p').filter({ hasText: HELPER_RELEASE.highlights[0] })).toBeVisible()
   await expect(helperUpdate.getByRole('link', { name: `Download helper ${HELPER_VERSION}`, exact: true })).toHaveAttribute('href', '/downloads/fate-collector-helper.zip')
   await helperUpdate.getByRole('button', { name: "What's new and how to update" }).click()
   const updateDetails = page.getByRole('dialog', { name: "What's new and how to update" })
-  await expect(updateDetails).toContainText('Offer recognition can use the upper row')
+  for (const note of HELPER_RELEASE.highlights) await expect(updateDetails).toContainText(note)
   await page.keyboard.press('Escape')
   await page.getByRole('button', { name: 'Enlarge source screenshot' }).focus()
   await page.keyboard.press('Enter')
