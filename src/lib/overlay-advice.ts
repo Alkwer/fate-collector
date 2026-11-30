@@ -1,6 +1,7 @@
 import { MAX_COLLECTED_FATES, recommendFates, thirdSlotPreviewNote } from '../../shared/advisor'
 import { completionCondition, recommendPortfolio, unweightedRewards, visceraFactors, type SolverPortfolio } from '../../shared/solver'
 import { COMPANION_VISCERA } from '../../shared/viscera'
+import { planningExclusions } from '../../shared/planning-filters'
 import type { Offer } from '../../shared/schema'
 import type { OverlayCapture, OverlayView } from '../../shared/overlay'
 import { cardReviewReasons } from './card-review'
@@ -77,11 +78,12 @@ export function overlayAdvice(input: OverlayInputs): OverlayView {
   if (!farming) view.actions.push(lastOffer
     ? { id: 'more-offers', label: 'Allow later offers', slot: 10 }
     : { id: 'last-offer', label: 'Mark as last offer', slot: 10 })
+  const filters = { ...settings.profile, excludedCardIds: workspace.excludedCardIds }
   const goal = selectedRewardGoal(settings, workspace.goal)
   const portfolio = settings.mode === 'portfolio' || farming ? recommendPortfolio(offer.cards, workspace.collection.cards, settings.profile, workspace.excludedCardIds, lastOffer, limit) : null
-  const single = settings.mode === 'single' && !farming && goal ? recommendFates(offer.cards, workspace.collection.cards, goal, { ...settings.profile, excludedCardIds: workspace.excludedCardIds }, lastOffer, limit) : null
+  const single = settings.mode === 'single' && !farming && goal ? recommendFates(offer.cards, workspace.collection.cards, goal, filters, lastOffer, limit) : null
   const result = portfolio ?? single
-  const excluded = new Map(result?.excluded?.map(item => [item.cardId, item.reasons.join(' · ')]))
+  const excluded = planningExclusions([...offer.cards, ...workspace.collection.cards], filters)
   const recommended = result?.recommendedCardIds ?? []
   const hasGoal = farming || (portfolio ? settings.profile.goals.some(goal => goal.weight > 0) : !!goal)
   const header = portfolio && !farming && hasGoal ? weightedHeader(portfolio, offer.cards) : null
@@ -102,7 +104,7 @@ export function overlayAdvice(input: OverlayInputs): OverlayView {
     const score = !farming && plan ? `${number(plan.score)} known plan pts now` : gain == null ? 'Gain unknown' : `${gain > 0 ? '+' : ''}${number(gain)} ${portfolio ? 'priority points' : 'goal icons'}`
     const viscera = factors ? [factors.companion ? COMPANION_VISCERA : '', `${factors.inputs} ${factors.inputs === 1 ? 'Fate' : 'Fates'}`, factors.duplicate ? 'duplicate included' : ''].filter(Boolean).join(' · ') : ''
     const projection = option ? `${number(option.points)} pts with ${completionCondition(option)}` : ''
-    const reason = excluded.has(card.id) ? `Excluded: ${excluded.get(card.id)}` : [viscera, score, thirdSlotPreviewNote(candidate?.plan), projection, cardReviewReasons(card).join(', ') || 'Check modifiers in game'].filter(Boolean).join(' · ')
+    const reason = excluded.has(card.id) ? `Excluded: ${excluded.get(card.id)!.join(' · ')}` : [viscera, score, thirdSlotPreviewNote(candidate?.plan), projection, cardReviewReasons(card).join(', ') || 'Check modifiers in game'].filter(Boolean).join(' · ')
     if (!excluded.has(card.id) && workspace.collection.cards.length < MAX_COLLECTED_FATES) view.actions.push({ id: `collect:${card.id}`, label: shorten(`Record ${card.name || 'Unnamed Fate'}`, 160), slot: index + 1 })
     return { label: shorten(`${index + 1}. ${card.name || 'Unnamed Fate'}`, 240), detail: shorten(reason, 500), recommended: header ? header.winner === card.id : recommended.includes(card.id) }
   })

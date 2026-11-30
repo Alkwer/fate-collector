@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { newCard, newOffer, newReward } from '../shared/offers'
 import { closePanels, openPanel } from './ui'
-import { createFightJournalBackup, journalStorageKey, type FightEntry, type FightJournal } from '../src/lib/fight-journal'
+import { createFightJournalBackup, journalStorageKey, journalWriteLock, type FightEntry, type FightJournal } from '../src/lib/fight-journal'
 
 async function bringOffer(page: Page) {
   const offer = { ...newOffer(), origin: 'live', area: 'Sanctuary', gameVersion: '3.30.0b', cards: [{
@@ -151,4 +151,154 @@ test('challenge goals suggest eligible choices without incrementing progress and
   await expect(challenge.getByLabel(/Progress shown in game/)).toHaveValue('8')
   await closePanels(page)
   await expect(page.getByRole('button', { name: 'Log fight outcome' })).toBeVisible()
+})
+
+function recordedFight(): FightEntry {
+  return {
+    invocation: { id: crypto.randomUUID(), areaId: crypto.randomUUID(), invokedAt: '2026-11-18T17:00:00Z',
+      mapName: 'Sanctuary', gameVersion: '3.30.0b', modeledPreview: '', inputs: [{ name: 'Dryad', tier: 3 }] },
+    outcome: { mapName: 'Sanctuary', gameVersion: '3.30.0b', gamePreview: '', boss: '', bossStatus: 'unknown', loot: { status: 'unchecked' } },
+  }
+}
+
+async function seedFight(page: Page, entry: FightEntry) {
+  const journal: FightJournal = { entries: [entry], goal: null, progress: {} }
+  await page.goto('/')
+  await page.evaluate(({ key, journal }) => localStorage.setItem(key, JSON.stringify(journal)), { key: journalStorageKey, journal })
+  await page.reload()
+}
+
+async function openFightJournal(page: Page) {
+  await openPanel(page, '.fight-journal')
+  return page.getByRole('dialog', { name: 'Fight journal', exact: true })
+}
+
+test('serializes simultaneous saves of different fields and asks which overlapping edit to keep', async ({ page, context }, info) => {
+  await seedFight(page, recordedFight())
+  const other = await context.newPage()
+  await other.setViewportSize({ width: 390, height: 844 })
+  await other.goto('/')
+  const first = await openFightJournal(page)
+  const second = await openFightJournal(other)
+  await first.getByLabel('Boss name').fill('First boss name')
+  await second.getByLabel('Game version').fill('3.30.0c')
+
+  // Hold the shared lock until both tabs have attempted their writes.
+  await page.evaluate(name => new Promise<void>(ready => {
+    void navigator.locks.request(name, async () => {
+      const blocked = new Promise<void>(unblock => window.addEventListener('release-test-lock', () => unblock(), { once: true }))
+      ready()
+      await blocked
+    })
+  }), journalWriteLock)
+  await Promise.all([first, second].map(panel => panel.getByRole('button', { name: 'Save fight outcome' }).click()))
+  await Promise.all([first, second].map(panel => expect(panel.getByRole('button', { name: 'Saving…' })).toBeDisabled()))
+  await page.keyboard.press('Escape')
+  await expect(first).not.toBeVisible()
+  await openFightJournal(page)
+  await expect(first.getByLabel('Boss name')).toBeDisabled()
+  await page.evaluate(() => window.dispatchEvent(new Event('release-test-lock')))
+  await expect(second).not.toBeVisible()
+  await expect(first.getByLabel('Boss name')).toBeEnabled()
+  await openFightJournal(other)
+  for (const panel of [first, second]) {
+    await expect(panel.getByLabel('Boss name')).toHaveValue('First boss name')
+    await expect(panel.getByLabel('Game version')).toHaveValue('3.30.0c')
+  }
+
+  await first.getByLabel('Boss name').fill('Boss from first tab')
+  await second.getByLabel('Boss name').fill('Boss from second tab')
+  await second.getByLabel('Loot observed').selectOption('none')
+  await first.getByRole('button', { name: 'Save fight outcome' }).click()
+  await expect(first).not.toBeVisible()
+  await second.getByRole('button', { name: 'Save fight outcome' }).click()
+  await expect(second.getByRole('heading', { name: 'Fight edits conflict' })).toBeFocused()
+  const resolved = second.getByRole('button', { name: 'Save resolved outcome' })
+  await expect(resolved).toBeDisabled()
+  await expect(second.getByRole('radio', { name: 'Saved value Boss from first tab' })).toBeVisible()
+  await second.screenshot({ path: info.outputPath('fight-conflict-mobile.png') })
+  await second.getByRole('radio', { name: 'Your draft Boss from second tab' }).check()
+  await resolved.click()
+  await expect(second).not.toBeVisible()
+  await openFightJournal(page)
+  await expect(first.getByLabel('Boss name')).toHaveValue('Boss from second tab')
+  await expect(first.getByLabel('Loot observed')).toHaveValue('none')
+})
+
+test('offers explicit resume and discard after reload with the draft isolated to its editing tab', async ({ page, context }) => {
+  await seedFight(page, recordedFight())
+  const first = await openFightJournal(page)
+  await first.getByLabel('Boss name').fill('Unsaved boss')
+  await first.getByLabel('Loot observed').selectOption('items')
+  const other = await context.newPage()
+  await other.goto('/')
+  const second = await openFightJournal(other)
+  await expect(second.getByRole('heading', { name: 'Unsaved fight draft' })).toHaveCount(0)
+  await expect(second.getByLabel('Boss name')).toHaveValue('')
+
+  await page.reload()
+  await openFightJournal(page)
+  await expect(first.getByRole('heading', { name: 'Unsaved fight draft' })).toBeVisible()
+  await expect(first.getByRole('button', { name: 'Save fight outcome' })).toHaveCount(0)
+  await first.getByRole('button', { name: 'Resume draft' }).click()
+  await expect(first.getByLabel('Map or area')).toBeFocused()
+  await expect(first.getByLabel('Boss name')).toHaveValue('Unsaved boss')
+  await expect(first.getByLabel('Loot observed')).toHaveValue('items')
+  await expect(first.getByRole('button', { name: 'Save fight outcome' })).toBeDisabled()
+
+  await page.reload()
+  await openFightJournal(page)
+  await first.getByRole('button', { name: 'Discard draft' }).click()
+  await expect(first.getByLabel('Boss name')).toHaveValue('')
+  await expect(first.getByLabel('Loot observed')).toHaveValue('unchecked')
+  await page.reload()
+  await openFightJournal(page)
+  await expect(first.getByRole('heading', { name: 'Unsaved fight draft' })).toHaveCount(0)
+})
+
+test('keeps a draft for review when Undo removes its saved fight in another tab', async ({ page, context }) => {
+  await page.goto('/')
+  await bringOffer(page)
+  await page.getByRole('button', { name: 'Add Dryad to collected', exact: true }).click()
+  await page.getByRole('button', { name: 'Plan invocation', exact: true }).click()
+  await page.getByRole('button', { name: 'Mark this invocation completed', exact: true }).first().click()
+  const origin = await openFightJournal(page)
+  await origin.getByRole('button', { name: 'Save fight outcome' }).click()
+  await expect(origin).not.toBeVisible()
+
+  const other = await context.newPage()
+  await other.goto('/')
+  const journal = await openFightJournal(other)
+  await journal.getByLabel('Boss name').fill('Kept draft')
+  await page.getByRole('button', { name: 'Undo collection change', exact: true }).click()
+  await expect(journal.getByRole('heading', { name: 'Saved fight removed' })).toBeVisible()
+  await expect(journal.getByLabel('Boss name')).toHaveValue('Kept draft')
+  await expect(journal.getByRole('button', { name: 'Save fight outcome' })).toHaveCount(0)
+  await journal.getByRole('button', { name: 'Discard edits' }).click()
+  await expect(journal).toContainText('After recording an invocation')
+})
+
+test('keeps an outcome draft if the browser cannot coordinate or complete the journal write', async ({ page }) => {
+  const entry = recordedFight()
+  await seedFight(page, entry)
+  const journal = await openFightJournal(page)
+  await journal.getByLabel('Boss name').fill('Try again')
+  await page.evaluate(() => Object.defineProperty(navigator, 'locks', { configurable: true, value: undefined }))
+  await journal.getByRole('button', { name: 'Save fight outcome' }).click()
+  await expect(journal.getByRole('alert')).toContainText('This browser cannot coordinate fight journal changes')
+  await page.reload()
+  await openFightJournal(page)
+  await journal.getByRole('button', { name: 'Resume draft' }).click()
+  await expect(journal.getByLabel('Boss name')).toHaveValue('Try again')
+  await page.evaluate(journalKey => {
+    const setItem = Storage.prototype.setItem
+    Storage.prototype.setItem = function (key, value) {
+      if (key === journalKey) throw new DOMException('Storage full', 'QuotaExceededError')
+      setItem.call(this, key, value)
+    }
+  }, journalStorageKey)
+  await journal.getByRole('button', { name: 'Save fight outcome' }).click()
+  await expect(journal.getByRole('alert')).toContainText('The fight journal could not be saved.')
+  await expect(journal.getByLabel('Boss name')).toHaveValue('Try again')
+  expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)!).entries, journalStorageKey)).toEqual([entry])
 })

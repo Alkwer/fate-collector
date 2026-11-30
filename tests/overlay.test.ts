@@ -144,6 +144,18 @@ describe('overlay advice uses the existing recommendation engines', () => {
     input.settings.mode = 'single'; input.workspace.goal = { kind: 'regular', label: 'Currency' }
     expect(overlayAdvice(input).title).toBe('Recommended: 2. Crowkeeper')
   })
+  it.each(['single', 'portfolio'] as const)('keeps exclusions active without a usable %s goal', mode => {
+    const input = inputs()
+    input.settings.mode = mode
+    input.settings.singleGoal = null
+    input.settings.profile.goals[0].weight = 0
+    const [blocked, allowed] = input.offer.cards
+    input.workspace.excludedCardIds = [blocked.id]
+    const view = overlayAdvice(input)
+    expect(view.rows[0].detail).toContain('Excluded from planning')
+    expect(view.actions.map(action => action.id)).not.toContain(`collect:${blocked.id}`)
+    expect(view.actions.map(action => action.id)).toContain(`collect:${allowed.id}`)
+  })
   it('keeps ties, missing rewards and exclusions explicit', () => {
     const input = inputs()
     input.offer.cards[1].rewards[0].count = 1

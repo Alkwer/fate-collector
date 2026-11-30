@@ -1,7 +1,7 @@
 import { DetailPanel } from './DetailPanel'
 import { useRef } from 'react'
 import type { Evidence, Offer } from '../../shared/schema'
-import { hasNewerHelper, HELPER_VERSION } from '../lib/helper-version'
+import { hasNewerHelper, HELPER_RELEASE } from '../lib/helper-version'
 import { AREA_CATEGORY_LABELS } from '../../shared/area-context'
 import { AppIcon } from './AppIcon'
 import { isDesktop } from '../lib/desktop'
@@ -15,9 +15,10 @@ export function SourcePanel({ evidence, automatic = false, compact = false, onPi
     {!desktop && hasNewerHelper(evidence?.helperVersion) && <aside className="helper-update" aria-label="Windows helper update">
       <strong>Newer Windows helper available</strong>
       <p>This capture used version {evidence?.helperVersion}.</p>
-      <a href="/downloads/fate-collector-helper.zip" download>Download helper {HELPER_VERSION}</a>
+      <p>{HELPER_RELEASE.highlights[0]}</p>
+      <a href="/downloads/fate-collector-helper.zip" download>Download helper {HELPER_RELEASE.version}</a>
       <DetailPanel title={<>What's new and how to update</>}>
-        <p>Helper 0.5.0 reads the current area from the local game log when you press F9. Campaign, map and other areas are recorded automatically when recognized.</p>
+        <ul>{HELPER_RELEASE.highlights.map(note => <li key={note}>{note}</li>)}</ul>
         <p>Exit the running helper, replace its program files and start it again. Keep your captures, symbol-reports and fate-collector.ini.</p>
       </DetailPanel>
     </aside>}
@@ -32,10 +33,18 @@ export function SourcePanel({ evidence, automatic = false, compact = false, onPi
       </> : compact ? <>
         <AppIcon name="capture" />
         {automatic ? <strong>{desktop ? 'Watching for Fate offers' : 'Waiting for F9 capture'}</strong> : <button className="outline-button" onClick={onPick}>Import capture</button>}
-        {!automatic && <small>or paste with Ctrl+V</small>}
+        {!automatic && <><small className="mouse-keyboard-guidance">or paste with Ctrl+V</small><p className="touch-guidance">Choose a screenshot or helper JSON file.</p></>}
       </> : <>
-        <svg className="upload-icon" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M16 22V4m-7 7 7-7 7 7M5 20v7h22v-7" /></svg>
-        <strong>{automatic ? desktop ? 'Waiting for your next Fate offer' : 'Waiting for your next F9 capture' : 'Paste your capture with Ctrl+V'}</strong><p>{automatic ? desktop ? 'Calibrate once with F6/F7 and keep the whole Fate panel visible. F9 captures manually.' : 'Keep the whole Fate offer visible in game.' : 'Or drop a helper file or screenshot here'}</p>{!automatic && <button className="outline-button" onClick={onPick}>Import capture</button>}
+        <svg className={automatic ? 'upload-icon' : 'upload-icon mouse-keyboard-guidance'} viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M16 22V4m-7 7 7-7 7 7M5 20v7h22v-7" /></svg>
+        {automatic ? <>
+          <strong>{desktop ? 'Waiting for your next Fate offer' : 'Waiting for your next F9 capture'}</strong>
+          <p>{desktop ? 'Calibrate once with F6/F7 and keep the whole Fate panel visible. F9 captures manually.' : 'Keep the whole Fate offer visible in game.'}</p>
+        </> : <>
+          <strong className="mouse-keyboard-guidance">Paste your capture with Ctrl+V</strong>
+          <p className="mouse-keyboard-guidance">Or drop a helper file or screenshot here</p>
+          <button className="outline-button" onClick={onPick}>Import capture</button>
+          <p className="touch-guidance">Choose a screenshot or helper JSON file.</p>
+        </>}
       </>}
     </div>
     {evidence?.visualRecognition && <DetailPanel className="visual-review" title={<>Image recognition · {evidence.visualRecognition.status === 'candidates' ? 'check suggestions' : 'no supported suggestions'}</>}><p className="hint">Recognition runs locally. The tooltip catalog covers some icons; check every suggested meaning and reward kind against your game.</p>{evidence.visualRecognition.warnings.map(warning => <p className="hint" key={warning}>{warning}</p>)}</DetailPanel>}

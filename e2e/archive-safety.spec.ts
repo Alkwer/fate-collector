@@ -13,6 +13,51 @@ async function importOffer(page: Page, offer: ReturnType<typeof newOffer>) {
   await expect(page.getByRole('heading', { name: 'Archived offer', exact: true })).toBeVisible()
 }
 
+async function importPair(page: Page) {
+  const offers = [
+    { name: 'Dryad', capturedAt: '2026-11-29T23:30:00.000Z' },
+    { name: 'Alchemist', capturedAt: '2026-11-29T20:30:00.000Z' },
+  ].map(({ name, capturedAt }) => ({ offer: { ...newOffer(), capturedAt, cards: [{ ...newCard(), name }] }, evidence: null }))
+  await page.goto('/')
+  await page.getByLabel('Import capture file').setInputFiles({ name: 'pair.json', mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify({ kind: 'fate-collector.export', schemaVersion: 1, offers })) })
+  await expect(page.locator('.notice[role="status"]')).toContainText('Imported 2 new offers')
+}
+
+test('narrowing filters drops hidden selections and renews backup confirmation before deletion', async ({ page }) => {
+  await importPair(page)
+  await page.getByRole('button', { name: 'Select filtered offers' }).click()
+  const backup = page.getByLabel('I downloaded and checked a backup of these offers.')
+  await backup.check()
+  const search = page.getByRole('searchbox', { name: 'Search offers' })
+  await search.fill('Dryad')
+  await expect(page.getByText('1 selected', { exact: true })).toBeVisible()
+  await expect(backup).not.toBeChecked()
+  const remove = page.getByRole('button', { name: 'Delete selected offers' })
+  await expect(remove).toBeDisabled()
+  await search.fill('')
+  await expect(page.getByRole('row').filter({ hasText: 'Alchemist' }).getByRole('checkbox')).not.toBeChecked()
+  await backup.check()
+  page.once('dialog', dialog => dialog.accept())
+  await remove.click()
+  await expect(page.getByRole('row').filter({ hasText: 'Dryad' })).toHaveCount(0)
+  await expect(page.getByRole('row').filter({ hasText: 'Alchemist' })).toBeVisible()
+})
+
+test.describe('archive date filters', () => {
+  test.use({ timezoneId: 'Europe/Warsaw' })
+  test('both bounds include the same local calendar day shown in the archive', async ({ page }) => {
+    await importPair(page)
+    await expect(page.getByRole('row').filter({ hasText: 'Dryad' }).locator('time')).toContainText('30 Nov')
+    await openPanel(page, '.filter-options')
+    await page.getByLabel('From date (local)').fill('2026-11-30')
+    await page.getByLabel('To date (local)').fill('2026-11-30')
+    await closePanels(page)
+    await expect(page.getByRole('row').filter({ hasText: 'Dryad' })).toBeVisible()
+    await expect(page.getByRole('row').filter({ hasText: 'Alchemist' })).toHaveCount(0)
+  })
+})
+
 test('journal prevents single deletion while either editor has unsaved changes', async ({ page }) => {
   await page.goto('/')
   await loadExample(page)

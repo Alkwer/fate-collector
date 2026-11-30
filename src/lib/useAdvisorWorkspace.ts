@@ -19,6 +19,7 @@ export function useAdvisorWorkspace() {
     }
   })
   const current = useRef(state)
+  const undoPending = useRef(false)
   const [undoStates, setUndoStates] = useState<typeof state[]>([])
   function remember() {
     const snapshot = structuredClone(current.current)
@@ -83,11 +84,22 @@ export function useAdvisorWorkspace() {
 
   function undo() {
     const previous = undoStates.at(-1)
-    if (!previous) return
-    const invocation = current.current.workspace.lastInvocation
-    if (invocation && invocation.id !== previous.workspace.lastInvocation?.id && !outcomes.undoInvocation(invocation.id)) return
-    setUndoStates(items => items.slice(0, -1))
-    save(previous.workspace, previous.needsMapConfirmation || previous.workspace.map?.id !== current.current.workspace.map?.id)
+    if (!previous || undoPending.current) return
+    const before = current.current
+    const invocation = before.workspace.lastInvocation
+    function finish() {
+      if (!previous) return
+      setUndoStates(items => items.slice(0, -1))
+      save(previous.workspace, previous.needsMapConfirmation || previous.workspace.map?.id !== before.workspace.map?.id)
+    }
+    if (!invocation || invocation.id === previous.workspace.lastInvocation?.id) {
+      finish()
+      return
+    }
+    undoPending.current = true
+    void outcomes.undoInvocation(invocation.id, () => current.current === before, finish).finally(() => {
+      undoPending.current = false
+    })
   }
   return { ...state, changeWorkspace, confirmMap, startMap, bindOffer, undo, canUndo: undoStates.length > 0, outcomes }
 }

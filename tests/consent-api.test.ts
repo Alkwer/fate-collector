@@ -90,6 +90,15 @@ test('rejects absent consent, forged content, stale policy, future dates and mis
   expect((await data({ ...g, scope: 'observations' }, env)).status).toBe(403)
   expect((await data({ ...g, token: '0'.repeat(64) }, env)).status).toBe(403)
 })
+test.each([
+  ['capture_uploads', 'capture_consent_lower'],
+  ['observations', 'observation_consent_lower'],
+])('withdrawal looks up %s rows through the case-insensitive consent index', (table, index) => {
+  const { db } = setup()
+  const plan = db.prepare(`EXPLAIN QUERY PLAN DELETE FROM ${table} WHERE lower(consent_id) = lower(?)`).all(crypto.randomUUID())
+  expect(plan.map(row => row.detail).join(' ')).toContain(`USING INDEX ${index}`)
+})
+
 test('withdrawal deletes only this consent contributions, keeps the audit, and works without collection keys', async () => {
   const { db, env } = setup(); const a = grant(); const b = grant('observations')
   await register(a, env); await register(b, env)

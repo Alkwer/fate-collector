@@ -107,7 +107,8 @@ export function UsageGuide({ onConnect, onMap, onSaved, onDiagnostics }: {
         </ol>
         <div className="guide-next"><button className="text-button" onClick={() => navigate('use')}>Next: choose and invoke</button></div>
       </> : <>
-        <p className="guide-intro">Set up once, then capture each new offer with <kbd>F9</kbd>. You need Windows 10/11 and desktop Chrome or Edge for folder import. No cloud key is needed.</p>
+        <p className="guide-intro touch-guidance">In <strong>Current area</strong>, import a saved screenshot or helper file, or add a Fate manually. Follow the steps below to set up the helper on a Windows PC.</p>
+        <p className="guide-intro mouse-keyboard-guidance">Set up once, then capture each new offer with <kbd>F9</kbd>. You need Windows 10/11 and desktop Chrome or Edge for folder import. No cloud key is needed.</p>
         <ol className="guide-steps">
           <li><h3>Install and start the helper</h3>
             <p>Install <a href="https://www.autohotkey.com/" target="_blank" rel="noreferrer">AutoHotkey v2</a>. Use <strong>Download Windows helper</strong> above, right-click the ZIP and choose <strong>Extract All</strong>. Keep the files together in a writable folder and run <code>FateCollector.ahk</code>.</p>
@@ -173,7 +174,7 @@ export function UsageGuide({ onConnect, onMap, onSaved, onDiagnostics }: {
       </>}
       {topic === 'manual' && <>
         <h3>{desktop ? 'Import a saved capture' : 'Import without a folder connection'}</h3>
-        <p>After <kbd>F9</kbd>, switch to <strong>Current area</strong> and paste with <kbd>Ctrl</kbd>+<kbd>V</kbd>, or use <strong>Import capture</strong> to open a helper JSON file. Choose <strong>Save offer</strong> or <strong>Confirm and save</strong> when shown.</p>
+        <p><span className="mouse-keyboard-guidance">After <kbd>F9</kbd>, open <strong>Current area</strong> and paste with <kbd>Ctrl</kbd>+<kbd>V</kbd>, or use <strong>Import capture</strong> to choose a helper JSON file or screenshot.</span><span className="touch-guidance">In <strong>Current area</strong>, tap <strong>Import capture</strong> and choose a screenshot or helper JSON file.</span> Choose <strong>Save offer</strong> or <strong>Confirm and save</strong> when shown.</p>
         <p>A plain screenshot is kept as evidence but does not run text recognition in the {desktop ? 'advisor' : 'browser'}.</p>
         <h3>Enter a Fate without the helper</h3>
         <p>Use <strong>Add Fate manually</strong> in Current area. Select a name or portrait, then add the tiers and rewards you know. A portrait identifies the Fate; it does not supply its reward mechanics.</p>

@@ -348,7 +348,7 @@ export default function App() {
     <main id="main" className="workspace" tabIndex={-1}>
       <div className="page-heading"><div><h1 tabIndex={-1}>{tab === 'guide' ? (desktop ? 'Local advisor guide' : 'Helper & website guide') : tab === 'review' ? 'Archived offer' : tab === 'saved' ? 'Your observation journal.' : tab === 'diagnostics' ? 'Report a problem.' : 'Your current area'}</h1>{(tab !== 'collector' || (!draft.cards.length && !advisor.workspace.collection.cards.length)) && <p>{tab === 'guide' ? 'From your first capture to your next Fate.' : tab === 'review' ? 'Review this observation separately from your current area.' : tab === 'saved' ? 'Your captures, ready to revisit.' : tab === 'diagnostics' ? (desktop ? 'Generate and save an offline report from the helper tray.' : 'Inspect a report before deciding to send it.') : 'Your next Fate, with the evidence to choose.'}</p>}</div>
         <div className="page-heading-actions">
-        {!desktop && <a className="helper-download" href="/downloads/fate-collector-helper.zip" download><AppIcon name="download" /><span>Download Windows helper</span></a>}
+        {!desktop && <a className={tab === 'guide' ? 'helper-download' : 'helper-download mouse-keyboard-guidance'} href="/downloads/fate-collector-helper.zip" download><AppIcon name="download" /><span>Download Windows helper</span></a>}
         <DetailPanel ref={moreActions} className="more-actions" title="More actions"><div className="action-menu">
           {(tab === 'collector' || tab === 'review') && <section className="action-menu-group" aria-labelledby="offer-actions-heading">
             <h3 id="offer-actions-heading">{tab === 'review' ? 'Archived offer' : 'Current offer'}</h3>

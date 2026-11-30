@@ -1,6 +1,44 @@
 import { test, expect } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { openPanel } from './ui'
+import { newCard, newOffer } from '../shared/offers'
+
+test.describe('touch capture setup', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } })
+
+  test('start offers working manual entry and file import, with the helper download in Guide', async ({ page }, testInfo) => {
+    await page.goto('/')
+    const download = page.getByRole('link', { name: 'Download Windows helper', exact: true })
+    const importCapture = page.getByRole('button', { name: 'Import capture', exact: true })
+    const manualEntry = page.getByRole('button', { name: 'Add Fate manually', exact: true })
+    await expect(importCapture).toBeInViewport()
+    await expect(manualEntry).toBeInViewport()
+    await expect(download).toBeHidden()
+    await expect(page.getByText('Choose a screenshot or helper JSON file.', { exact: true })).toBeVisible()
+    await expect(page.getByText('Paste your capture with Ctrl+V', { exact: true })).toBeHidden()
+    await expect(page.getByText('Or drop a helper file or screenshot here', { exact: true })).toBeHidden()
+    await page.screenshot({ path: testInfo.outputPath('touch-start.png'), fullPage: true })
+
+    await manualEntry.tap()
+    await expect(page.getByRole('dialog', { name: 'Add Fate manually', exact: true })).toBeVisible()
+    await page.keyboard.press('Escape')
+
+    await page.getByRole('button', { name: 'Guide', exact: true }).tap()
+    await expect(download).toBeVisible()
+    await expect(download).toHaveAttribute('href', '/downloads/fate-collector-helper.zip')
+    await page.getByRole('button', { name: 'Other browsers or manual entry', exact: true }).tap()
+    await expect(page.getByText('In Current area, tap Import capture and choose a screenshot or helper JSON file.', { exact: true })).toBeVisible()
+    await expect(page.getByText(/open Current area and paste/)).toBeHidden()
+    await page.getByRole('button', { name: 'Go to current area', exact: true }).tap()
+
+    const chooser = page.waitForEvent('filechooser')
+    await importCapture.tap()
+    const offer = { ...newOffer(), cards: [{ ...newCard(), name: 'Alchemist' }] }
+    await (await chooser).setFiles({ name: 'offer.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(offer)) })
+    await expect(page.getByRole('heading', { name: 'Archived offer', exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Alchemist', exact: true })).toBeVisible()
+  })
+})
 
 test('guide preserves an edited map draft and opens local review without losing focus', async ({ page }) => {
   await page.goto('/')

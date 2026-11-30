@@ -107,6 +107,10 @@ export function updateFightJournal(storage: Pick<Storage, 'getItem' | 'setItem'>
   const current = loadFightJournal(storage)
   const changed = update(current)
   if (changed === current) return current
+  return saveFightJournal(storage, changed)
+}
+
+export function saveFightJournal(storage: Pick<Storage, 'setItem'>, changed: FightJournal): FightJournal {
   const next = journalSchema.parse(changed)
   storage.setItem(journalStorageKey, JSON.stringify(next))
   return next
@@ -117,6 +121,88 @@ export function putFightEntry(journal: FightJournal, entry: FightEntry): FightJo
 }
 
 export function removeFightEntry(journal: FightJournal, invocationId: string): FightJournal {
-  const entries = journal.entries.filter(row => row.invocation.id !== invocationId)
+  const entries = journal.entries.filter(row => row.invocation.id.toLowerCase() !== invocationId.toLowerCase())
   return entries.length === journal.entries.length ? journal : { ...journal, entries }
+}
+
+export const journalDraftStorageKey = 'fate-collector.fight-journal-drafts.v1'
+const draftSchema = z.object({
+  invocation: invocationSnapshotSchema,
+  base: fightOutcomeSchema.nullable(),
+  fields: fightOutcomeSchema.omit({ loot: true }).extend({
+    boss: z.string().max(160),
+    mapName: z.string().max(160),
+    gameVersion: z.string().max(64),
+    gamePreview: z.string().max(1800),
+    lootStatus: z.enum(['unchecked', 'none', 'items']),
+    lootItems: z.string().max(1800),
+  }).strict(),
+}).strict()
+export type FightDraft = z.infer<typeof draftSchema>
+export type EntryDraft = FightDraft['fields']
+
+export function loadFightDrafts(storage: Pick<Storage, 'getItem'>): FightDraft[] {
+  const saved = storage.getItem(journalDraftStorageKey)
+  return saved === null ? [] : z.array(draftSchema).parse(JSON.parse(saved))
+}
+
+export function saveFightDrafts(storage: Pick<Storage, 'setItem' | 'removeItem'>, drafts: FightDraft[]) {
+  if (drafts.length) storage.setItem(journalDraftStorageKey, JSON.stringify(drafts))
+  else storage.removeItem(journalDraftStorageKey)
+}
+
+export function entryDraft(invocation: InvocationSnapshot, outcome: FightOutcome | null): EntryDraft {
+  const current = outcome ?? initialFightOutcome(invocation)
+  const { loot, ...fields } = current
+  return { ...fields, lootStatus: loot.status, lootItems: loot.status === 'items' ? loot.items : '' }
+}
+
+function initialFightOutcome(invocation: InvocationSnapshot): FightOutcome {
+  return {
+    mapName: invocation.mapName, gameVersion: invocation.gameVersion, boss: '', bossStatus: 'unknown', gamePreview: '', loot: { status: 'unchecked' },
+  }
+}
+
+const outcomeFields = ['mapName', 'gameVersion', 'boss', 'bossStatus', 'gamePreview', 'loot'] as const
+type OutcomeField = typeof outcomeFields[number]
+type FieldValue = FightOutcome[OutcomeField]
+export type FightFieldConflict = { field: OutcomeField; saved: FieldValue; draft: FieldValue }
+export type FightConflictChoices = Partial<Record<OutcomeField, { saved: FieldValue; use: 'saved' | 'draft' }>>
+export type FightSaveResult = { status: 'saved'; journal: FightJournal } | { status: 'removed' } | { status: 'conflict'; fields: FightFieldConflict[] }
+
+export function prepareFightSave(journal: FightJournal, invocation: InvocationSnapshot, base: FightOutcome | null,
+  outcome: FightOutcome, choices: FightConflictChoices = {}): FightSaveResult {
+  const entry = journal.entries.find(row => row.invocation.id.toLowerCase() === invocation.id.toLowerCase())
+  if (!entry) {
+    if (base) return { status: 'removed' }
+    return { status: 'saved', journal: putFightEntry(journal, { invocation, outcome }) }
+  }
+  const original = base ?? initialFightOutcome(invocation)
+  const saved = entry.outcome
+  const merged = { ...saved }
+  const fields: FightFieldConflict[] = []
+  function mergeField<K extends OutcomeField>(field: K) {
+    const chosen = choices[field]
+    const mine = outcome[field]
+    if (JSON.stringify(mine) === JSON.stringify(original[field]) || JSON.stringify(mine) === JSON.stringify(saved[field])) return
+    if (JSON.stringify(saved[field]) === JSON.stringify(original[field])) {
+      merged[field] = mine
+    } else if (chosen && JSON.stringify(chosen.saved) === JSON.stringify(saved[field])) {
+      if (chosen.use === 'draft') merged[field] = mine
+    } else {
+      fields.push({ field, saved: saved[field], draft: mine })
+    }
+  }
+  outcomeFields.forEach(mergeField)
+  if (fields.length) return { status: 'conflict', fields }
+  return {
+    status: 'saved',
+    journal: JSON.stringify(merged) === JSON.stringify(saved) ? journal : putFightEntry(journal, { ...entry, outcome: merged }),
+  }
+}
+
+export const journalWriteLock = 'fate-collector.fight-journal-write'
+export async function withFightJournalWrite<T>(operation: () => T): Promise<T> {
+  if (!navigator.locks) throw new Error('Fight journal writes require browser lock support.')
+  return navigator.locks.request(journalWriteLock, operation)
 }

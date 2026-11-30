@@ -1,6 +1,7 @@
 import release from '../../shared/helper-release.json' with { type: 'json' }
 
-export const HELPER_VERSION = release.version
+export const HELPER_RELEASE = release
+export const HELPER_VERSION = HELPER_RELEASE.version
 
 export function hasNewerHelper(capturedVersion: string | null | undefined): boolean {
   if (!capturedVersion || !/^\d+\.\d+\.\d+$/.test(capturedVersion)) return false

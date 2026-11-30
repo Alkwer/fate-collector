@@ -2,6 +2,7 @@ import { DetailPanel, type DetailPanelHandle } from './DetailPanel'
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { getAdvisorGoals, normalizeRewardLabel, planInvocation, recommendFates, MAX_COLLECTED_FATES,
   type AdvisorGoal, type InvocationLimit, type InvocationPlan } from '../../shared/advisor'
+import { planningExclusions } from '../../shared/planning-filters'
 import type { FateCard, Offer } from '../../shared/schema'
 import { LazyOfferEditor } from './LazyOfferEditor'
 import { OfferPreview } from './OfferPreview'
@@ -67,8 +68,8 @@ export function FateAdvisor({ offer, workspace, onChange, onEditOffer, onAddManu
   const recommendations = useMemo(() => !portfolioMode && goal && mode === 'offer' && offerReady ? recommendFates(offer.cards, collection.cards, goal, filters, lastOffer, limit) : null, [offer.cards, collection.cards, goal, mode, offerReady, portfolioMode, filters, lastOffer, limit])
   const invocation = useMemo(() => !portfolioMode && goal && mode === 'invoke' && mapReady ? planInvocation(collection.cards, goal, filters, limit) : null, [collection.cards, goal, mode, mapReady, portfolioMode, filters, limit])
   const result = mode === 'offer' ? recommendations : invocation
-  const excluded = new Map(result?.excluded?.map(row => [row.cardId, row.reasons]))
   const allCards = [...collection.cards, ...offer.cards]
+  const excluded = planningExclusions(allCards, filters)
   const alreadyCollected = workspace.usedOfferIds.includes(offer.id) || collection.cards.some(card => sources[card.id] === offer.id || offer.cards.some(offered => offered.id === card.id))
   const chosen = collection.cards.find(card => sources[card.id] === offer.id)
   const reviewCards = [
@@ -111,7 +112,7 @@ export function FateAdvisor({ offer, workspace, onChange, onEditOffer, onAddManu
     })
   }
   function collect(card: FateCard) {
-    if (alreadyCollected || collection.cards.length >= MAX_COLLECTED_FATES || busy || !offerReady) return
+    if (alreadyCollected || excluded.has(card.id) || collection.cards.length >= MAX_COLLECTED_FATES || busy || !offerReady) return
     onChange({ ...workspace, collection: { ...collection, cards: [...collection.cards, structuredClone(card)] }, sources: { ...sources, [card.id]: offer.id } })
   }
   function toggleExcluded(cardId: string) {
@@ -139,7 +140,7 @@ export function FateAdvisor({ offer, workspace, onChange, onEditOffer, onAddManu
     <div className="capture-intro"><h2 id="advisor-heading" tabIndex={-1}>Bring your next offer into focus.</h2><p>Add your Fates or import a capture. Compare rewards and choose.</p></div>
     {manualAction}
     {source}
-    <p className="capture-start-note">Use the Windows helper for local text recognition, or keep a screenshot as evidence.</p>
+    <p className="capture-start-note mouse-keyboard-guidance">Use the Windows helper for local text recognition, or keep a screenshot as evidence.</p>
     <DetailPanel className="reward-settings" autoOpen={!!solverControl.error} title="Reward priorities"><SolverControls control={solverControl} availableGoals={goals} /></DetailPanel>
     {challenges}
     {fightJournal}
