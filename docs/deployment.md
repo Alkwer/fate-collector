@@ -62,7 +62,7 @@ directly. This is a controlled release process, not a restriction on account own
 
 Required environment reviewers can add another approval when the GitHub plan and
 repository visibility support them. The workflow also requires either full native
-validation or explicit acceptance of the time-limited prelaunch exception below.
+validation or explicit acceptance of the package-specific exception below. The prelaunch exception has expired.
 Do not make the repository public
 just to enable reviewers.
 
@@ -155,13 +155,27 @@ successful **Deploy staging** run ID from its summary and choose a validation mo
   11 November. Set `prelaunch_acknowledged=true`, leave `recognition_run_id`
   empty, and leave `manual_tests_passed=false` if the full manual checklist was
   not completed. This records deferred validation, never a passing native report.
-- `hotfix-20261116` accepts the single 0.10.20 package identified below. Select
+- `hotfix-20261116` accepts the single 0.10.21 package identified below. Select
   its staging run, set `hotfix_update_acknowledged=true`, keep
   `manual_tests_passed=false` and leave `recognition_run_id` empty. The
   workflow requires full CI, Windows helper/browser checks, package integrity
   verification and live synthetic staging tests before deployment.
 
-### Pinned Fate Collector 0.10.20 exception
+### Pinned Fate Collector 0.10.21 exception
+
+The owner requested publication of the collector and bundled advisor without in-game tests. Fresh F9 encounters, physical HDR, alternate UI scale and the independent native holdout are deferred for this package.
+
+- Source revision `c975442776c172fb8de15d69b094bfd19ef06ed8`
+- Package ID `877f13bddf9d8cdc8d5bb7a95dcc3d45fbe6eff855f18d832bf6007e2e9abf5e`
+- Staging run [46330588156](https://github.com/Alkwer/fate-collector/actions/runs/46330588156)
+
+The staging workflow passed CI, applied migration 0011 and passed the live API checks for submissions, receipts and withdrawals. All 133 artifact files matched the manifest. The live HTML, its seven entry assets and the downloadable helper ZIP matched the artifact. The ZIP contains the 0.10.21 capture producer and desktop host.
+
+Seven browser scenarios passed against live staging: filtered archive deletion, local dates, simultaneous journal writes and conflict resolution, draft recovery, touch import and exclusions in both planning modes. The concurrent journal test also passed 18 consecutive times in Firefox locally.
+
+The real staging Turnstile widget requested human verification and sent no symbol report during the 60-second test. The owner approved deferring the live symbol submission, receipt, token-reuse rejection and withdrawal for this release. Production Turnstile verification stays enabled.
+
+### Previous Fate Collector 0.10.20 exception (historical)
 
 The owner requested publication of this specific OCR package without starting the game. The in-game capture, native holdout and full manual staging checklist are deferred.
 
@@ -728,7 +742,7 @@ local Worker with a test-only Siteverify transport in the ignored E2E entrypoint
 that transport is never packaged for deployment. Before promotion, also verify a
 fresh real-widget token on staging: submit synthetic evidence, confirm the receipt,
 check replay rejection and withdraw it. The
-[0.10.20 deployment record](#pinned-fate-collector-01020-exception) records the
+[0.10.21 deployment record](#pinned-fate-collector-01021-exception) records the
 outcome for this package.
 Real user evidence must not enter staging.
 Never disable production verification or deploy a test-key bypass to run smoke tests.

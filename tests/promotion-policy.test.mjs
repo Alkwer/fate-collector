@@ -19,6 +19,7 @@ test('hotfix deferral requires explicit acceptance and never attests unperformed
 })
 
 test('superseded package exceptions cannot promote prior releases', () => {
+  expect(() => assertHotfixUpdateRelease(hotfix, { revision: '9ad173ff5d94adeb83ff63e1041ad00edc5c1bd3', releaseId: 'a6b26e41347c5da52993137fce5b994dbf1b3843191729ba2e454ad4b1accbd7' })).toThrow('approved Fate hotfix package')
   expect(() => assertHotfixUpdateRelease(hotfix, { revision: '3bda66c95c52b1967d9cffa5db0d6c5574ce0095', releaseId: '64465d62e43066a459378df33a3a9e3c11c8580670dfb2ba36d8e352faaa7bf9' })).toThrow('approved Fate hotfix package')
   expect(() => assertHotfixUpdateRelease(hotfix, { revision: '9a14f5aafb31fc33f47c71bdefa5593987f77409', releaseId: '15744d974287532da1c90ba66e5a20bbe7f4e9ab172c4466dd0caf8bb0f3fe5c' })).toThrow('approved Fate hotfix package')
   expect(() => assertHotfixUpdateRelease(hotfix, { revision: '798e2d8c5e18108b30ec13351b7026a631b1b732', releaseId: 'c5396c55be12bb500519b283ba9b39a98bc36851d2e3dda4512c727503138058' })).toThrow('approved Fate hotfix package')
