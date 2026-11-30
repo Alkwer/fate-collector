@@ -158,8 +158,13 @@ After a choice is recorded, manual entry starts the next offer and preserves the
 existing unsaved-draft replacement warning. Manual offers use the explicit save
 action and existing draft recovery; corrections and original evidence are retained.
 
-In the capture area, show **Your capture**, **Paste your capture with Ctrl+V**
-and **Import capture** when manual import is available. Use **Connect folder**
+In the capture area, show **Your capture** and **Import capture** when manual
+import is available. The desktop surface offers paste and drag and drop. For
+touch input, show how to choose a screenshot or helper JSON file. The touch
+start offers **Import capture** and **Add Fate manually** and keeps the Windows
+helper download in **Guide**. The helper update panel uses highlights from
+`shared/helper-release.json`, kept in sync with the current changelog entry.
+Use **Connect folder**
 and **Local review connected** for the local connection, and **Saved locally**
 for a confirmed automatic save. **Confirm and save** or **Save offer** appears
 for captures with an explicit save step. Unknown recognition and test-origin

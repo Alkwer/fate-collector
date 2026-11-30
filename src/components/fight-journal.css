@@ -15,3 +15,16 @@
 @media (max-width: 520px) {
   .fight-form-pair { grid-template-columns: minmax(0, 1fr); }
 }
+
+.fight-form-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.fight-outcome-fields, .fight-conflict-options { border: 0; min-width: 0; margin: 0; padding: 0; }
+.fight-outcome-fields, .fight-draft-recovery, .fight-conflict-options { display: grid; gap: 12px; }
+.fight-draft-recovery { background: var(--warning-surface); color: var(--warning); border-radius: var(--control-radius); padding: 16px; }
+.fight-journal .detail-body > .fight-draft-recovery { margin-block-start: 16px; }
+.fight-draft-recovery p { margin: 0; }
+.fight-conflict-options { border-top: 1px solid var(--border); padding-top: 8px; }
+.fight-conflict-options legend { font-weight: 600; padding-inline-end: 8px; }
+.fight-conflict-choice { display: flex; flex-direction: row; align-items: start; gap: 8px; font-weight: 400; }
+.fight-conflict-choice input { flex: none; margin-top: .3em; }
+.fight-conflict-choice > span { min-width: 0; }
+.fight-conflict-value { display: block; white-space: pre-wrap; }

@@ -1,5 +1,12 @@
 # Fate Collector releases
 
+## 0.10.21 — 30 November 2026
+
+- The local advisor and overlay respect card exclusions even when no reward goal is set.
+- Fight journal drafts survive a tab reload. Edits to different fields merge across tabs, and conflicting edits let you choose which value to keep.
+- Saved offers use local dates and clear hidden selections before bulk deletion.
+- Capture includes the OCR introduced in 0.10.20 for dimmed Fates counters and partially covered card captions.
+
 ## 0.10.20 — 22 November 2026
 
 - The helper uses nearby card names, tooltips and the Confirm button to locate a dimmed Fates counter and check its visible digits.

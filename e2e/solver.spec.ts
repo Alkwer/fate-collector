@@ -32,6 +32,25 @@ function errorsOn(page: Page) {
   return errors
 }
 
+for (const mode of ['single', 'portfolio'] as const) {
+  test(`excluded cards cannot be collected without an active goal in ${mode} mode`, async ({ page }) => {
+    const settings = newSolverSettings()
+    settings.mode = mode
+    settings.singleGoal = null
+    settings.profile.goals = []
+    await page.addInitScript(value => localStorage.setItem('fate-collector.solver-profile.v1', JSON.stringify(value)), settings)
+    await page.goto('/')
+    await load(page, [fate('Alchemist', []), fate('Dryad', [])])
+    const toggle = page.getByLabel('Exclude Alchemist from plans', { exact: true })
+    const collect = page.getByRole('button', { name: 'Add Alchemist to collected' })
+    await toggle.check()
+    await expect(collect).toBeDisabled()
+    await expect(page.getByRole('button', { name: 'Add Dryad to collected' })).toBeEnabled()
+    await toggle.uncheck()
+    await expect(collect).toBeEnabled()
+  })
+}
+
 test('manual planning area survives a conflicting bound offer and can return to automatic context', async ({ page }) => {
   await page.goto('/')
   await load(page, [fate('Alchemist', [reward('Gold', 1)])])

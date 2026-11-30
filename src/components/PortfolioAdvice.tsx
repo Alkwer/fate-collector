@@ -2,6 +2,7 @@ import { DetailPanel, type DetailPanelHandle } from './DetailPanel'
 import { lazy, Suspense, useMemo, useRef } from 'react'
 import { completionCondition, recommendPortfolio, solveInvocation, unweightedRewards, visceraFactors, type SolverPlan, type SolverProfile } from '../../shared/solver'
 import { MAX_COLLECTED_FATES, type InvocationLimit } from '../../shared/advisor'
+import { planningExclusions } from '../../shared/planning-filters'
 import type { FateCard, Offer } from '../../shared/schema'
 import { COMPANION_VISCERA } from '../../shared/viscera'
 import { OfferPreview } from './OfferPreview'
@@ -51,7 +52,7 @@ export function PortfolioAdvice(props: Props) {
   const cards = [...collected, ...offer.cards]
   const selectedIds = !alreadyCollected ? portfolio?.recommendedCardIds ?? [] : []
   const featured = selectedIds.length === 1 ? offer.cards.find(card => card.id === selectedIds[0]) : undefined
-  const excluded = new Map(result?.excluded.map(row => [row.cardId, row.reasons]) ?? [])
+  const excluded = planningExclusions(cards, { ...profile, excludedCardIds })
   const unweighted = result ? unweightedRewards((mode === 'offer' ? cards : collected).filter(card => !excluded.has(card.id)), profile) : []
   const status = result?.status ?? 'insufficient'
   const farming = profile.objective === 'viscera'

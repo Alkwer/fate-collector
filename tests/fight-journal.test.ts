@@ -3,14 +3,14 @@ import { newCard, newReward } from '../shared/offers'
 import { startMapWorkspace, newAdvisorWorkspace, loadAdvisorWorkspace, saveAdvisorWorkspace } from '../src/lib/advisor-workspace'
 import { challengeAdvice } from '../src/lib/challenge-advice'
 import {
-  createFightJournalBackup, fightOutcomeSchema, journalStorageKey, loadFightJournal, planFightJournalImport, putFightEntry,
-  readFightJournalBackup, removeFightEntry, updateFightJournal, type FightEntry, type FightJournal,
+  createFightJournalBackup, entryDraft, fightOutcomeSchema, journalStorageKey, loadFightDrafts, loadFightJournal, planFightJournalImport, prepareFightSave, putFightEntry,
+  readFightJournalBackup, removeFightEntry, saveFightDrafts, updateFightJournal, type FightEntry, type FightJournal,
 } from '../src/lib/fight-journal'
 import { omenMaps, profitObjectives } from '../src/lib/league-challenges'
 
 function memory() {
   const data = new Map<string, string>()
-  return { getItem: (key: string) => data.get(key) ?? null, setItem: (key: string, value: string) => data.set(key, value) }
+  return { getItem: (key: string) => data.get(key) ?? null, setItem: (key: string, value: string) => data.set(key, value), removeItem: (key: string) => data.delete(key) }
 }
 
 function fight(): FightEntry {
@@ -148,4 +148,53 @@ test('Promised Profits recognizes regular rewards, retaining tied choices only w
   }
   expect(challengeAdvice(options)).toBe('Choices with a modeled Promised Profits match: Dryad + Crowkeeper.')
   expect(challengeAdvice({ ...options, offered: [two, neutral], collected: [one] })).toBe('Plan with a modeled Promised Profits match: Dryad.')
+})
+
+test('merges independent changes whether the outcome existed when the drafts started or was saved by another tab', () => {
+  const entry = fight()
+  const base = entry.outcome
+  const other: FightEntry = { ...entry, outcome: { ...base, boss: 'Other tab' } }
+  const journal: FightJournal = { entries: [other], goal: { kind: 'omen', map: 'Sanctuary' }, progress: { 'omen:Sanctuary': 1 } }
+  const outcome = { ...base, gamePreview: 'My preview' }
+  for (const original of [base, null]) {
+    expect(prepareFightSave(journal, entry.invocation, original, outcome)).toEqual({
+      status: 'saved', journal: { ...journal, entries: [{ ...entry, outcome: { ...outcome, boss: 'Other tab' } }] },
+    })
+  }
+  expect(prepareFightSave(journal, entry.invocation, base, other.outcome)).toEqual({ status: 'saved', journal })
+})
+
+test('requires a fresh decision for a conflict whose saved value changed and never re-creates a removed fight', () => {
+  const entry = fight()
+  const base = entry.outcome
+  const saved = { ...base, boss: 'Other tab', loot: { status: 'none' } as const }
+  const draft = { ...base, boss: 'My boss', bossStatus: 'killed' as const, loot: { status: 'items', items: '1 Rare Map' } as const }
+  const journal: FightJournal = { entries: [{ ...entry, outcome: saved }], goal: null, progress: {} }
+  expect(prepareFightSave(journal, entry.invocation, base, draft)).toEqual({
+    status: 'conflict', fields: [
+      { field: 'boss', saved: saved.boss, draft: draft.boss },
+      { field: 'loot', saved: saved.loot, draft: draft.loot },
+    ],
+  })
+  const choices = { boss: { saved: saved.boss, use: 'draft' }, loot: { saved: saved.loot, use: 'saved' } } as const
+  expect(prepareFightSave(journal, entry.invocation, base, draft, choices)).toEqual({
+    status: 'saved', journal: { ...journal, entries: [{ ...entry, outcome: { ...draft, loot: saved.loot } }] },
+  })
+  const newer = { ...journal, entries: [{ ...entry, outcome: { ...saved, boss: 'Newest value' } }] }
+  expect(prepareFightSave(newer, entry.invocation, base, draft, choices)).toEqual({
+    status: 'conflict', fields: [{ field: 'boss', saved: 'Newest value', draft: draft.boss }],
+  })
+  expect(prepareFightSave(removeFightEntry(journal, entry.invocation.id), entry.invocation, base, draft, choices)).toEqual({ status: 'removed' })
+})
+
+test('round-trips an unfinished draft with its baseline and keeps it outside the saved journal', () => {
+  const storage = memory()
+  const entry = fight()
+  const fields = { ...entryDraft(entry.invocation, entry.outcome), boss: '  My boss ', lootStatus: 'items' as const, lootItems: ' ' }
+  const draft = { invocation: entry.invocation, base: entry.outcome, fields }
+  saveFightDrafts(storage, [draft])
+  expect(loadFightDrafts(storage)).toEqual([draft])
+  expect(loadFightJournal(storage)).toEqual({ entries: [], goal: null, progress: {} })
+  saveFightDrafts(storage, [])
+  expect(loadFightDrafts(storage)).toEqual([])
 })

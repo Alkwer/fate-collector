@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { newOffer, newCard } from '../shared/offers'
-import { HELPER_VERSION } from '../src/lib/helper-version'
+import { HELPER_RELEASE, HELPER_VERSION } from '../src/lib/helper-version'
 
 async function helperCapture(page: Page, possibleRepeat = false) {
   return page.evaluate(possibleRepeat => {
@@ -58,6 +58,9 @@ test('a stale manual editor preserves its draft after another tab deletes the of
 test('helper import auto-fills text, saves evidence, survives reload, and avoids duplicate imports', async ({ page }) => {
   const errors: string[] = []; page.on('pageerror', e => errors.push(e.message))
   await page.goto('/')
+  await expect(page.getByRole('link', { name: 'Download Windows helper', exact: true })).toBeVisible()
+  await expect(page.getByText('Paste your capture with Ctrl+V', { exact: true })).toBeVisible()
+  await expect(page.getByText('Or drop a helper file or screenshot here', { exact: true })).toBeVisible()
   const bundle = await helperCapture(page, true)
   const file = { name: 'capture.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(bundle)) }
   await closePanels(page)
@@ -68,8 +71,14 @@ test('helper import auto-fills text, saves evidence, survives reload, and avoids
   await expect(page.getByLabel('Compare multiple rewards', { exact: true })).toBeChecked()
   await expect(page.locator('input:visible, textarea:visible, select:visible')).toHaveCount(0)
   await expect(page.getByAltText('Captured Fate offer')).toBeVisible()
-  await expect(page.getByText('Newer Windows helper available', { exact: true })).toBeVisible()
-  await expect(page.getByRole('link', { name: `Download helper ${HELPER_VERSION}`, exact: true })).toHaveAttribute('href', '/downloads/fate-collector-helper.zip')
+  const helperUpdate = page.getByRole('complementary', { name: 'Windows helper update' })
+  await expect(helperUpdate.getByText('Newer Windows helper available', { exact: true })).toBeVisible()
+  await expect(helperUpdate.locator(':scope > p').filter({ hasText: HELPER_RELEASE.highlights[0] })).toBeVisible()
+  await expect(helperUpdate.getByRole('link', { name: `Download helper ${HELPER_VERSION}`, exact: true })).toHaveAttribute('href', '/downloads/fate-collector-helper.zip')
+  await helperUpdate.getByRole('button', { name: "What's new and how to update" }).click()
+  const updateDetails = page.getByRole('dialog', { name: "What's new and how to update" })
+  for (const note of HELPER_RELEASE.highlights) await expect(updateDetails).toContainText(note)
+  await page.keyboard.press('Escape')
   await page.getByRole('button', { name: 'Enlarge source screenshot' }).focus()
   await page.keyboard.press('Enter')
   await expect(page.getByRole('dialog', { name: 'Source evidence' })).toBeVisible()

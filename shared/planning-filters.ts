@@ -21,6 +21,15 @@ export function assessPlanningCard(card: FateCard, filters: PlanningFilters) {
   return { excluded: reasons.length > 0, reasons, warnings }
 }
 
+export function planningExclusions(cards: FateCard[], filters: PlanningFilters) {
+  const excluded = new Map<string, string[]>()
+  for (const card of cards) {
+    const { reasons } = assessPlanningCard(card, filters)
+    if (reasons.length) excluded.set(card.id, reasons)
+  }
+  return excluded
+}
+
 export function assessPlanningMerge(card: FateCard, filters: PlanningFilters) {
   const outputTier = mergeOutputTier(card.tier)
   return { ...assessFateRisk(card, filters.risks ?? {}, outputTier ?? card.tier), outputTier }
