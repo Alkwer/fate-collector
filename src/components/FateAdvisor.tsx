@@ -135,15 +135,28 @@ export function FateAdvisor({ offer, workspace, onChange, onEditOffer, onAddManu
     <LazyOfferEditor solverControl={solverControl} offer={collection} purpose="collection" reviewRequest={collectionReview}
       onChange={patch => onChange({ ...workspace, collection: { ...collection, ...patch } })} />
   </>
-  const manualAction = <div className="manual-entry-action"><button className={empty ? 'primary-button' : 'outline-button'} onClick={onAddManual}><AppIcon name="plus" />Add Fate manually</button><p>{empty ? 'Choose by name or picture. No helper needed.' : alreadyCollected ? 'Enter your next offer.' : 'Add the choices shown in game.'}</p></div>
+  // Lead with the next data check only beside advice; while reviewing an offer the cards come first.
+  const reviewFirst = mapReady && (mode === 'invoke' || offerReady)
+  const reviewSection = nextReview && <section className="advisor-review" aria-label="Data to check"><div className="review-next"><div><strong>{reviewCards.length} {reviewCards.length === 1 ? 'card needs' : 'cards need'} a check</strong><p>{cardName(nextReview.card)}{nextReview.collected ? ' · collected' : ''}: {nextReview.reasons.join(' · ')}</p></div><button onClick={() => reviewCard(nextReview.card.id, nextReview.collected)}>Review {cardName(nextReview.card)}</button></div>{reviewCards.length > 1 && <DetailPanel ref={reviewList} title={<>See the other {reviewCards.length - 1} {reviewCards.length === 2 ? 'card' : 'cards'}</>}><ul>{reviewCards.slice(1).map(({ card, collected, reasons }) => <li key={`${collected}:${card.id}`}><div><strong>{cardName(card)}{collected ? ' · collected' : ''}</strong><span>{reasons.join(' · ')}</span></div><button onClick={() => reviewCard(card.id, collected)}>Review {cardName(card)}</button></li>)}</ul></DetailPanel>}</section>
+  const rewardSettings = <DetailPanel trigger={mapReady} ref={priorities} className="reward-settings" autoOpen={!!solverControl.error} title={<>Reward priorities<span className="summary-detail">{portfolioMode ? `${solverControl.settings.profile.goals.length} priorities` : goal?.label || 'Choose a reward'}</span></>}>
+    {!portfolioMode && <label className="reward-goal">Reward goal<select value={goal ? goalKey(goal) : ''} onChange={event => solverControl.change({ ...solverControl.settings, singleGoal: goals.find(option => goalKey(option) === event.target.value) ?? null })}>
+      <option value="">Select a reward</option>{goals.map(option => <option key={goalKey(option)} value={goalKey(option)}>{option.label} · {option.kind === 'combo' ? 'Combo' : 'Regular'}</option>)}
+    </select></label>}
+    <SolverControls control={solverControl} availableGoals={goals} />
+  </DetailPanel>
+  const manualAction = empty
+    ? <div className="manual-entry-action"><button className="primary-button" onClick={onAddManual}><AppIcon name="plus" />Add Fate manually</button><p>Choose by name or picture. No helper needed.</p></div>
+    : <button className="outline-button manual-entry-button" onClick={onAddManual}><AppIcon name="plus" />Add Fate manually</button>
   if (empty) return <div className={`capture-start ${busy ? 'is-busy' : ''}`} aria-busy={busy} inert={busy}>
     <div className="capture-intro"><h2 id="advisor-heading" tabIndex={-1}>Bring your next offer into focus.</h2><p>Add your Fates or import a capture. Compare rewards and choose.</p></div>
     {manualAction}
     {source}
     <p className="capture-start-note mouse-keyboard-guidance">Use the Windows helper for local text recognition, or keep a screenshot as evidence.</p>
-    <DetailPanel className="reward-settings" autoOpen={!!solverControl.error} title="Reward priorities"><SolverControls control={solverControl} availableGoals={goals} /></DetailPanel>
-    {challenges}
-    {fightJournal}
+    <div className="secondary-tools">
+      <DetailPanel className="reward-settings" autoOpen={!!solverControl.error} title="Reward priorities"><SolverControls control={solverControl} availableGoals={goals} /></DetailPanel>
+      {challenges}
+      {fightJournal}
+    </div>
     {mapReady && <DetailPanel deferContent className="collection-editor" title="Edit collected cards" onOpenChange={setManualEntry}>{collectedEditor}</DetailPanel>}
   </div>
   return <div className={`collector-grid map-layout ${busy ? 'is-busy' : ''}`} aria-busy={busy} inert={busy}>
@@ -154,15 +167,7 @@ export function FateAdvisor({ offer, workspace, onChange, onEditOffer, onAddManu
           {!mapReady && <button className="manual-add-compact" aria-label="Add Fate manually" onClick={onAddManual}><AppIcon name="plus" /><span>Add Fate</span></button>}
           <button className="text-button edit-current" aria-label="Edit current offer" title="Edit current offer" onClick={() => onEditOffer()}><AppIcon name="tools" /><span>Edit offer</span></button>
         </div>
-        {mapReady && manualAction}
-        <DetailPanel trigger={mapReady} ref={priorities} className="reward-settings" autoOpen={!!solverControl.error} title={<>Reward priorities<span className="summary-detail">{portfolioMode ? `${solverControl.settings.profile.goals.length} priorities` : goal?.label || 'Choose a reward'}</span></>}>
-
-          {!portfolioMode && <label className="reward-goal">Reward goal<select value={goal ? goalKey(goal) : ''} onChange={event => solverControl.change({ ...solverControl.settings, singleGoal: goals.find(option => goalKey(option) === event.target.value) ?? null })}>
-            <option value="">Select a reward</option>{goals.map(option => <option key={goalKey(option)} value={goalKey(option)}>{option.label} · {option.kind === 'combo' ? 'Combo' : 'Regular'}</option>)}
-          </select></label>}
-          <SolverControls control={solverControl} availableGoals={goals} />
-        </DetailPanel>
-        {mapReady && challenges}
+        {mapReady ? <div className="decision-tools">{manualAction}{rewardSettings}{challenges}{fightJournal}</div> : rewardSettings}
         {mapReady && mode === 'offer' && !offerReady && offer.cards.length > 0 && <div className="map-offer-confirmation"><strong>Is this offer from your current area?</strong><p>New imports and folder captures need confirmation before they affect advice.</p><button className="outline-button" onClick={onUseOffer}>Use this offer in current area</button></div>}
         {!workspace.map && offer.cards.length > 0 && <div className="map-offer-confirmation"><strong>No active area</strong><p>Start with this offer. Fates can only be used in the instance where you collect them.</p><button className="outline-button" onClick={onUseOffer}>Start area with this offer</button></div>}
         {mapReady && (mode === 'invoke' || offerReady) && <>
@@ -184,7 +189,8 @@ export function FateAdvisor({ offer, workspace, onChange, onEditOffer, onAddManu
         </div>
         {goal && recommendations && !alreadyCollected && <p className="advisor-baseline"><RewardSymbol label={goal.label} /><span>Collection best</span><strong>{recommendations.baseline?.targetCount ?? 0}{goal.kind === 'combo' ? `/${recommendations.baseline?.threshold ?? recommendations.candidates.find(item => item.plan)?.plan?.threshold ?? '?'}` : ''}</strong><span>{goal.label} icons</span></p>}</>}
         </>}
-        {portfolioMode ? <PortfolioAdvice limit={limit} lastOffer={lastOffer} onPriorities={() => priorities.current?.show()} offer={offer} collected={collection.cards} mode={mode} profile={solverControl.settings.profile} excludedCardIds={workspace.excludedCardIds} onExclude={toggleExcluded} mapReady={mapReady} offerReady={offerReady} alreadyCollected={alreadyCollected} chosen={chosen} saved={saved} automatic={automatic} onCollect={collect} onInvoke={completeInvocation} onPlan={() => onChange({ ...workspace, mode: 'invoke' })} /> : mode === 'offer' || !mapReady ? <OfferPreview offer={offer} saved={saved} automatic={automatic} embedded provisional={recommendations?.status === 'provisional'} highlightedCardIds={!alreadyCollected ? recommendations?.recommendedCardIds : undefined} renderAdvice={offerReady ? card => {
+        {!portfolioMode && reviewFirst && reviewSection}
+        {portfolioMode ? <PortfolioAdvice review={reviewFirst ? reviewSection : undefined} limit={limit} lastOffer={lastOffer} onPriorities={() => priorities.current?.show()} offer={offer} collected={collection.cards} mode={mode} profile={solverControl.settings.profile} excludedCardIds={workspace.excludedCardIds} onExclude={toggleExcluded} mapReady={mapReady} offerReady={offerReady} alreadyCollected={alreadyCollected} chosen={chosen} saved={saved} automatic={automatic} onCollect={collect} onInvoke={completeInvocation} onPlan={() => onChange({ ...workspace, mode: 'invoke' })} /> : mode === 'offer' || !mapReady ? <OfferPreview offer={offer} saved={saved} automatic={automatic} embedded provisional={recommendations?.status === 'provisional'} highlightedCardIds={!alreadyCollected ? recommendations?.recommendedCardIds : undefined} renderAdvice={offerReady ? card => {
           const candidate = recommendations?.candidates.find(item => item.cardId === card.id)
           return <div className="advisor-candidates">
             <label className="checkbox-row"><input type="checkbox" checked={workspace.excludedCardIds.includes(card.id)} onChange={() => toggleExcluded(card.id)} />Exclude {cardName(card)} from plans</label>
@@ -206,9 +212,9 @@ export function FateAdvisor({ offer, workspace, onChange, onEditOffer, onAddManu
           <RecordInvocation limit={limit} cards={collection.cards} onRecord={completeInvocation} />
         </>}
         {!mapReady && challenges}
-        {fightJournal}
+        {!mapReady && fightJournal}
+        {!reviewFirst && reviewSection}
         {!portfolioMode && !!result?.excluded?.length && <DetailPanel title="Excluded by your settings"><ul>{result.excluded.map(row => <li key={row.cardId}>{cardName(allCards.find(card => card.id === row.cardId))}: {row.reasons.join(' · ')}</li>)}</ul></DetailPanel>}
-        {nextReview && <section className="advisor-review" aria-label="Data to check"><div className="review-next"><div><strong>{reviewCards.length} {reviewCards.length === 1 ? 'card needs' : 'cards need'} a check</strong><p>{cardName(nextReview.card)}{nextReview.collected ? ' · collected' : ''}: {nextReview.reasons.join(' · ')}</p></div><button onClick={() => reviewCard(nextReview.card.id, nextReview.collected)}>Review {cardName(nextReview.card)}</button></div>{reviewCards.length > 1 && <DetailPanel ref={reviewList} title={<>See the other {reviewCards.length - 1} {reviewCards.length === 2 ? 'card' : 'cards'}</>}><ul>{reviewCards.slice(1).map(({ card, collected, reasons }) => <li key={`${collected}:${card.id}`}><div><strong>{cardName(card)}{collected ? ' · collected' : ''}</strong><span>{reasons.join(' · ')}</span></div><button onClick={() => reviewCard(card.id, collected)}>Review {cardName(card)}</button></li>)}</ul></DetailPanel>}</section>}
         {!portfolioMode && result && result.warnings.length > 0 && <DetailPanel className="advisor-caveats" title="What limits this recommendation" triggerLabel={<><AppIcon name="question" />Why this result?</>}><ul className="advisor-warnings">{result.warnings.map(warning => <li key={warning}>{warning}</li>)}</ul></DetailPanel>}
         <DetailPanel className="advice-notes" title={<>Advice notes & mechanics</>}><section className="advisor-caveats"><h3>How advice works</h3><p>Choose one reward, or compare a weighted portfolio of rewards with your build filters. Points reflect your priorities, not measured prices or expected profit. Item quantities, automatic danger estimates and future offers remain unknown. Check the modifiers before choosing.</p><p>Campaign areas have two invocation slots. Maps have three. A pair of matching Tier 1 Fates becomes Tier 2 and triples the first card’s regular rewards. Since 3.30.0b Hotfix 3, three copies of the same Fate triple the first and third rewards and discard the second. Advice supports regular rewards when all three tiers match and are checked. Two matching Tier 2 Fates triple the first card’s identified Currency combo icon. Put the Currency card first. With three matching Tier 2 Fates, the first and third cards contribute. When both outer cards carry Additional Valuable Currency Items, each adds a full set to the preview and earns the configured weight. The boss payout is unverified. Other combo families and mixed tiers remain unresolved.</p><p>Hotfix 2 removed Culling Strike from Tier 3 Crowkeeper, reduced Crowkeeper explosion and Wildfire wall damage, and fixed missing Viscera from some Fate-spawned bosses. Historical captures retain their original text. Exact danger and drop rates are unknown.</p><p>Patch notes checked on 18 November 2026. Black Frost invocation preview observed on 18 November 2026.</p><p><a href="https://www.pathofexile.com/forum/view-thread/4015683" target="_blank" rel="noreferrer">GGG 3.30.0b Hotfix 3</a> · <a href="https://www.pathofexile.com/forum/view-thread/4015564" target="_blank" rel="noreferrer">GGG 3.30.0b Hotfix 2</a> · <a href="https://www.youtube.com/watch?v=8CEAhCzmXJM&t=11220s" target="_blank" rel="noreferrer">GGG Fate mechanics Q&A</a></p></section>
         <section className="advisor-caveats"><h3>Viscera and boss rewards</h3><p>Grim-Fate empowered Pinnacle bosses always drop their Viscera. For regular Fate-empowered bosses, more invoked Fates and duplicates improve the chance. The odds and exact duplicate interactions are unknown.</p><p>Since 3.30.0c, a companion spawned by Savage, Pestilent or Sadist always drops its own Viscera when killed. The companion boss is random. The Viscera farming objective accounts for this drop separately from reward icon points.</p><p><a href={VISCERA_COMPANION_PATCH_URL} target="_blank" rel="noreferrer">GGG 3.30.0c</a> · <a href="https://www.pathofexile.com/forum/view-thread/4013527/page/1" target="_blank" rel="noreferrer">GGG Covens FAQ · 10 November 2026</a></p></section></DetailPanel>
@@ -219,9 +225,9 @@ export function FateAdvisor({ offer, workspace, onChange, onEditOffer, onAddManu
         {collection.cards.length ? <ul className="collected-fates">{collection.cards.map((card, index) => <li key={card.id}>
           <FateArtwork name={cardName(card)} />
           <div className="collected-identity"><strong>#{index + 1} {cardName(card)}</strong>
-            <label className="checkbox-row exclusion-control"><input type="checkbox" disabled={!mapReady} checked={workspace.excludedCardIds.includes(card.id)} onChange={() => toggleExcluded(card.id)} />Exclude collected {cardName(card)} #{index + 1} from plans</label>
             <TierMark tier={card.tier} suggested={!!card.visualReview && !card.visualReview.tierReviewed} />
             <RewardStrip rewards={card.rewards} compact suggested={!!card.visualReview && !card.visualReview.rewardsReviewed} />
+            <label className="checkbox-row exclusion-control"><input type="checkbox" disabled={!mapReady} checked={workspace.excludedCardIds.includes(card.id)} onChange={() => toggleExcluded(card.id)} />Exclude collected {cardName(card)} #{index + 1} from plans</label>
           </div>
           <button disabled={!mapReady} className="text-button remove-collected" aria-label={`Remove collected ${cardName(card)} ${index + 1}`} onClick={() => onChange({ ...workspace, collection: { ...collection, cards: collection.cards.filter(item => item.id !== card.id) } })}><AppIcon name="close" /></button>
         </li>)}</ul> : <p className="advisor-empty">No collected Fates yet.</p>}

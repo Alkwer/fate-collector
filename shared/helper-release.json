@@ -1,9 +1,9 @@
 {
-  "version": "0.10.21",
+  "version": "0.10.22",
   "highlights": [
-    "The local advisor and overlay respect card exclusions even when no reward goal is set.",
-    "Fight journal drafts survive a tab reload. Edits to different fields merge across tabs, and conflicting edits let you choose which value to keep.",
-    "Saved offers use local dates and clear hidden selections before bulk deletion.",
-    "Capture includes the OCR introduced in 0.10.20 for dimmed Fates counters and partially covered card captions."
+    "The current-area screen groups Add Fate manually, Reward priorities, League challenge goals and Fight journal in one row, so the recommendation appears sooner.",
+    "When cards need a check, the panel appears under the advice heading, before the cards it names.",
+    "Offer comparisons size their columns to the offered cards. Collected cards show the exclusion checkbox below their rewards.",
+    "The empty screen has a single primary action, and provisional choice buttons respond to hover."
   ]
 }
