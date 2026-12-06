@@ -144,8 +144,8 @@ The map editor has no archive choice control. Keep capture saving, reward checki
 and local map choices distinct in the copy, without requiring duplicate input.
 
 **Add Fate manually** is visible on both the empty and populated current-area
-screen. On a populated map it shares one compact row with **Reward priorities**,
-**League challenge goals** and **Fight journal** above the recommendation; the
+screen. On a populated map it shares one compact row with **Reward priorities** and
+**League challenge goals** above the recommendation; the
 next data check sits directly under the advice heading. Before advice is available,
 the offered cards come first and the check follows them. A focused panel offers searchable, sourced portraits and a custom-name
 fallback, then a short form for tier and optional rewards. Selecting a portrait

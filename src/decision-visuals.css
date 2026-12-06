@@ -124,7 +124,7 @@
 .reward-uncertainty { color: var(--warning); }
 /* Secondary decision tools share one compact row; the advice follows directly. */
 .decision-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding-block: 16px 4px; }
-.decision-tools > .detail-panel.reward-settings, .decision-tools > .league-challenge-action, .decision-tools > .fight-journal-action { margin: 0; padding: 0; border: 0; }
+.decision-tools > .detail-panel.reward-settings, .decision-tools > .league-challenge-action { margin: 0; padding: 0; border: 0; }
 .decision-tools > .outline-button, .decision-tools .panel-trigger { min-height: 40px; padding: 8px 14px; font-size: 14px; }
 .manual-entry-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .manual-entry-button .app-icon { width: 18px; height: 18px; }

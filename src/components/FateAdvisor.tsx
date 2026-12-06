@@ -167,7 +167,7 @@ export function FateAdvisor({ offer, workspace, onChange, onEditOffer, onAddManu
           {!mapReady && <button className="manual-add-compact" aria-label="Add Fate manually" onClick={onAddManual}><AppIcon name="plus" /><span>Add Fate</span></button>}
           <button className="text-button edit-current" aria-label="Edit current offer" title="Edit current offer" onClick={() => onEditOffer()}><AppIcon name="tools" /><span>Edit offer</span></button>
         </div>
-        {mapReady ? <div className="decision-tools">{manualAction}{rewardSettings}{challenges}{fightJournal}</div> : rewardSettings}
+        {mapReady ? <div className="decision-tools">{manualAction}{rewardSettings}{challenges}</div> : rewardSettings}
         {mapReady && mode === 'offer' && !offerReady && offer.cards.length > 0 && <div className="map-offer-confirmation"><strong>Is this offer from your current area?</strong><p>New imports and folder captures need confirmation before they affect advice.</p><button className="outline-button" onClick={onUseOffer}>Use this offer in current area</button></div>}
         {!workspace.map && offer.cards.length > 0 && <div className="map-offer-confirmation"><strong>No active area</strong><p>Start with this offer. Fates can only be used in the instance where you collect them.</p><button className="outline-button" onClick={onUseOffer}>Start area with this offer</button></div>}
         {mapReady && (mode === 'invoke' || offerReady) && <>
@@ -212,7 +212,8 @@ export function FateAdvisor({ offer, workspace, onChange, onEditOffer, onAddManu
           <RecordInvocation limit={limit} cards={collection.cards} onRecord={completeInvocation} />
         </>}
         {!mapReady && challenges}
-        {!mapReady && fightJournal}
+        {/* Keep one stable slot: the journal must not remount while the area hydrates after a reload. */}
+        {fightJournal}
         {!reviewFirst && reviewSection}
         {!portfolioMode && !!result?.excluded?.length && <DetailPanel title="Excluded by your settings"><ul>{result.excluded.map(row => <li key={row.cardId}>{cardName(allCards.find(card => card.id === row.cardId))}: {row.reasons.join(' · ')}</li>)}</ul></DetailPanel>}
         {!portfolioMode && result && result.warnings.length > 0 && <DetailPanel className="advisor-caveats" title="What limits this recommendation" triggerLabel={<><AppIcon name="question" />Why this result?</>}><ul className="advisor-warnings">{result.warnings.map(warning => <li key={warning}>{warning}</li>)}</ul></DetailPanel>}
