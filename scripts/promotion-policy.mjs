@@ -3,9 +3,9 @@ export const PRELAUNCH_DEADLINE = '2026-11-13T19:00:00Z'
 
 // Package-specific approval and deferred checks are recorded in docs/deployment.md.
 export const HOTFIX_UPDATE_RELEASE = Object.freeze({
-  revision: 'c975442776c172fb8de15d69b094bfd19ef06ed8',
-  releaseId: '877f13bddf9d8cdc8d5bb7a95dcc3d45fbe6eff855f18d832bf6007e2e9abf5e',
-  stagingRunId: '46330588156',
+  revision: '7df09af4b636b75b58b6780c8ef91dcc70d0b72b',
+  releaseId: 'fb33117f916efb81167d1f754e58a7f5dbf8ba30d8d67de8dea1d35192d4a1c7',
+  stagingRunId: '47653355889',
 })
 
 export function assertPromotionPolicy(env, now = new Date()) {
