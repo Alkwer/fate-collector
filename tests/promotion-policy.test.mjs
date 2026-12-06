@@ -44,6 +44,7 @@ test('superseded package exceptions cannot promote prior releases', () => {
   expect(() => assertHotfixUpdateRelease(hotfix, { revision: 'd8a791e40d917865d53e8a074cce59b61e158d87', releaseId: 'b100b4c8dda595540ddfcde17b08d6b7f50e7b37291304175f9ac0934439832f' })).toThrow('approved Fate hotfix package')
   expect(() => assertHotfixUpdateRelease(hotfix, { revision: 'f6001e50cbf579577f69df735fb1e210f713601c', releaseId: '9757a0c80a2bd0c963258acca508df5f370f0504fb4b587087ab586b7bb09835' })).toThrow('approved Fate hotfix package')
   expect(() => assertHotfixUpdateRelease(hotfix, { revision: '27b03552b3d530dbe3268d0bc437039f82c189df', releaseId: '2f3251370a46279db12a9058625987d2e1561edcfc57c12d5c92405467535fbb' })).toThrow('approved Fate hotfix package')
+  expect(() => assertHotfixUpdateRelease(hotfix, { revision: 'c975442776c172fb8de15d69b094bfd19ef06ed8', releaseId: '877f13bddf9d8cdc8d5bb7a95dcc3d45fbe6eff855f18d832bf6007e2e9abf5e' })).toThrow('approved Fate hotfix package')
 })
 
 test('hotfix exception pins both package and source while keeping production workflow guards', () => {

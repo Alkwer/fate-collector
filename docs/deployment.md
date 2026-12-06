@@ -155,13 +155,28 @@ successful **Deploy staging** run ID from its summary and choose a validation mo
   11 November. Set `prelaunch_acknowledged=true`, leave `recognition_run_id`
   empty, and leave `manual_tests_passed=false` if the full manual checklist was
   not completed. This records deferred validation, never a passing native report.
-- `hotfix-20261116` accepts the single 0.10.21 package identified below. Select
+- `hotfix-20261116` accepts the single 0.10.22 package identified below. Select
   its staging run, set `hotfix_update_acknowledged=true`, keep
   `manual_tests_passed=false` and leave `recognition_run_id` empty. The
   workflow requires full CI, Windows helper/browser checks, package integrity
   verification and live synthetic staging tests before deployment.
 
-### Pinned Fate Collector 0.10.21 exception
+### Pinned Fate Collector 0.10.22 exception
+
+The owner requested publication of this collector layout package and the bundled advisor without in-game tests. Fresh F9 encounters, physical HDR, alternate UI scale and the independent native holdout are deferred for this package.
+
+- Source revision `7df09af4b636b75b58b6780c8ef91dcc70d0b72b`
+- Package ID `fb33117f916efb81167d1f754e58a7f5dbf8ba30d8d67de8dea1d35192d4a1c7`
+- Staging run [47653355889](https://github.com/Alkwer/fate-collector/actions/runs/47653355889)
+- Helper ZIP SHA-256 `42cd3d8cdb970bb30f9ea6db4859ed5f5192012949e40011147743ab160a89bd`
+
+The staging workflow passed CI (554 unit tests, 203 browser tests, 44 Windows helper tests and 20 visual comparisons), found no pending migrations and passed the live API checks for submissions, receipts and withdrawals. All 133 artifact files matched the manifest. The live HTML, its seven entry assets and the downloadable helper ZIP matched the artifact. The ZIP contains the 0.10.22 capture producer and desktop host.
+
+On live staging, the empty, unknown-review, recommendation and invocation screens rendered in both themes at desktop and mobile widths, and in Mineral Depth at tablet width. None of the 20 views had console errors or horizontal overflow.
+
+This package changes only the collector layout and helper version, not intake or Turnstile. The real-widget symbol submission was not repeated for it; production Turnstile verification stays enabled.
+
+### Previous Fate Collector 0.10.21 exception (historical)
 
 The owner requested publication of the collector and bundled advisor without in-game tests. Fresh F9 encounters, physical HDR, alternate UI scale and the independent native holdout are deferred for this package.
 
@@ -742,7 +757,7 @@ local Worker with a test-only Siteverify transport in the ignored E2E entrypoint
 that transport is never packaged for deployment. Before promotion, also verify a
 fresh real-widget token on staging: submit synthetic evidence, confirm the receipt,
 check replay rejection and withdraw it. The
-[0.10.21 deployment record](#pinned-fate-collector-01021-exception) records the
+[0.10.22 deployment record](#pinned-fate-collector-01022-exception) records the
 outcome for this package.
 Real user evidence must not enter staging.
 Never disable production verification or deploy a test-key bypass to run smoke tests.
