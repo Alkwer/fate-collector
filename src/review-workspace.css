@@ -1,6 +1,5 @@
 /* Review notices and saving: shared base followed by explicit layout variants. */
 
-.action-band { border-radius: var(--control-radius); }
 .auto-save-state { color: var(--accent); font-size: 14px; white-space: nowrap; }
 .auto-save-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .action-band { display: flex; justify-content: space-between; align-items: center; gap: 20px; }
@@ -8,9 +7,9 @@
 .save-state { display: block; font-size: 13px; color: var(--muted); margin-top: 4px; }
 .primary-actions { display: flex; gap: 12px; flex-shrink: 0; }
 .primary-actions button { padding: 11px 25px; font-weight: 600; }
-@media (max-width: 760px) {.action-band { flex-direction: column; align-items: stretch; gap: 14px; }.primary-actions { grid-template-columns: 1fr 1fr; }.primary-actions button { padding: 11px 12px; } }
 @media (max-width: 760px) {
-  .primary-actions { display: flex; }
+  .action-band { flex-direction: column; align-items: stretch; gap: 14px; }
+  .primary-actions button { padding: 11px 12px; }
   .primary-actions > button { width: 100%; }
 }
 .advisor-review p, .advisor-review li span { display: block; font-size: 13px; margin-top: 4px; }

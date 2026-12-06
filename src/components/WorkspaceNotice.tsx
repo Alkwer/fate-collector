@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { AppIcon } from './AppIcon'
 
 /** Keep save/import feedback in the active workspace, including a focused panel. */
 export function WorkspaceNotice({ notice, onDismiss }: { notice: { text: string; error: boolean }; onDismiss: () => void }) {
@@ -11,6 +12,6 @@ export function WorkspaceNotice({ notice, onDismiss }: { notice: { text: string;
     observer.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'], childList: true })
     return () => observer.disconnect()
   }, [])
-  const message = <div className={`notice ${notice.error ? 'error' : ''}`} role={notice.error ? 'alert' : 'status'}><span>{notice.text}</span><button aria-label="Dismiss message" onClick={onDismiss}>×</button></div>
+  const message = <div className={`notice ${notice.error ? 'error' : ''}`} role={notice.error ? 'alert' : 'status'}><span>{notice.text}</span><button aria-label="Dismiss message" onClick={onDismiss}><AppIcon name="close" /></button></div>
   return host ? createPortal(message, host) : message
 }

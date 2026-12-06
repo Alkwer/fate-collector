@@ -1,5 +1,12 @@
 # Fate Collector releases
 
+## 0.10.22 — 6 December 2026
+
+- The current-area screen groups Add Fate manually, Reward priorities and League challenge goals in one row, so the recommendation appears sooner.
+- When cards need a check, the panel appears under the advice heading, before the cards it names.
+- Offer comparisons size their columns to the offered cards. Collected cards show the exclusion checkbox below their rewards.
+- The empty screen has a single primary action, and provisional choice buttons respond to hover.
+
 ## 0.10.21 — 30 November 2026
 
 - The local advisor and overlay respect card exclusions even when no reward goal is set.

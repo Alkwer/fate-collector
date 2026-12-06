@@ -102,6 +102,36 @@ typography:
     fontFamily: "'Segoe UI Variable Text', 'Segoe UI', Arial, sans-serif"
     fontSize: "13px"
     fontWeight: 400
+  headline-mobile:
+    fontFamily: "'Source Sans 3', 'Segoe UI', sans-serif"
+    fontSize: "23px"
+    fontWeight: 600
+    lineHeight: 1.3
+  panel-heading:
+    fontFamily: "'Source Sans 3', 'Segoe UI', sans-serif"
+    fontSize: "24px"
+    fontWeight: 650
+    lineHeight: 1.3
+  fate-name:
+    fontFamily: "'Source Sans 3', 'Segoe UI', sans-serif"
+    fontSize: "20px"
+    fontWeight: 650
+    lineHeight: 1.2
+  gain:
+    fontFamily: "'Source Sans 3', 'Segoe UI', sans-serif"
+    fontSize: "30px"
+    fontWeight: 650
+    lineHeight: 1.1
+  plan-total:
+    fontFamily: "'Source Sans 3', 'Segoe UI', sans-serif"
+    fontSize: "40px"
+    fontWeight: 650
+    lineHeight: 1
+  plan-total-mobile:
+    fontFamily: "'Source Sans 3', 'Segoe UI', sans-serif"
+    fontSize: "36px"
+    fontWeight: 650
+    lineHeight: 1
 rounded:
   control: "7px"
   switch: "10px"
@@ -199,9 +229,11 @@ Self-hosted upright Source Sans 3 serves headings and the wordmark. Segoe UI Var
 
 ## Layout
 
-The desktop shell has a 208px sticky navigation rail and a main workspace capped at 1480px. The decision panel takes the flexible column beside a 300px evidence column with a 26px gap. Evidence sits above the current collection. At 1200px, the rail narrows to 188px and the decision moves above the supporting row, keeping all three pictured offers together. At 760px, navigation moves to the top and support stacks in one column.
+The desktop shell has a 208px sticky navigation rail and a main workspace capped at 1480px. The decision panel takes the flexible column beside a 300px evidence column with a 26px gap. Evidence sits above the current collection. At 1200px, the rail narrows to 188px and the decision moves above the supporting row, keeping all three pictured offers together. At 760px, navigation moves to the top and support stacks in one column. Component-level adjustments at 1000px, 900px, 600px, 500px and 480px reflow a single component (map sidebar, dialogs, journal filters, small-phone navigation); they never introduce another page layout.
 
-The empty state centers the capture action. In the archive, narrower layouts present journal records as stacked rows. Keep horizontal table overflow local to the table container.
+Above the advice, the current-map panel shows one compact row of secondary tools: **Add Fate manually**, **Reward priorities** and **League challenge goals**. The recommendation or next check follows directly. **Fight journal** stays below the cards, where it follows an invocation. When cards need a check, that panel sits under the advice heading, before the cards it names. Before advice is available (no active area or an unconfirmed offer), the offered cards come first so a phone shows them in the first viewport, and the check follows. Offer comparison columns match the number of offered cards, up to three.
+
+The empty state centers the capture action. It has one primary action, **Add Fate manually**. **Import capture** inside the drop zone is a secondary outline action, and the other tools sit in one centred row beneath. In the archive, narrower layouts present journal records as stacked rows. Keep horizontal table overflow local to the table container.
 
 ## Elevation & Depth
 

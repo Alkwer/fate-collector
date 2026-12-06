@@ -1,5 +1,5 @@
 import { DetailPanel, type DetailPanelHandle } from './DetailPanel'
-import { lazy, Suspense, useMemo, useRef } from 'react'
+import { lazy, Suspense, useMemo, useRef, type ReactNode } from 'react'
 import { completionCondition, recommendPortfolio, solveInvocation, unweightedRewards, visceraFactors, type SolverPlan, type SolverProfile } from '../../shared/solver'
 import { MAX_COLLECTED_FATES, type InvocationLimit } from '../../shared/advisor'
 import { planningExclusions } from '../../shared/planning-filters'
@@ -42,6 +42,8 @@ interface Props {
   saved: boolean; automatic: boolean; onCollect: (card: FateCard) => void
   onInvoke: (plan: SolverPlan) => void; onPlan: () => void
   onPriorities: () => void
+  /** The next concrete data check, shown before the cards it refers to. */
+  review?: ReactNode
 }
 export function PortfolioAdvice(props: Props) {
   const { offer, collected, mode, profile, excludedCardIds, mapReady, offerReady, lastOffer, limit, alreadyCollected, chosen } = props
@@ -84,6 +86,7 @@ export function PortfolioAdvice(props: Props) {
       {!!result.excluded.length && <DetailPanel className="advisor-caveats" title={<>Excluded by your settings ({result.excluded.length})</>}><ul>{result.excluded.map(row => <li key={row.cardId}><strong>{named(cards.find(card => card.id === row.cardId))}</strong>: {row.reasons.join(' · ')}</li>)}</ul></DetailPanel>}
       {!!result.warnings.length && <DetailPanel className="advisor-caveats" title={<>What limits this recommendation</>}><ul className="advisor-warnings">{result.warnings.map(warning => <li key={warning}>{warning}</li>)}</ul></DetailPanel>}
     </>}
+    {props.review}
     {mode === 'offer' || !mapReady ? <OfferPreview offer={offer} saved={props.saved} automatic={props.automatic} embedded highlightedCardIds={selectedIds} provisional={status === 'provisional'} renderAdvice={offerReady ? card => {
       const candidate = portfolio?.candidates.find(row => row.cardId === card.id)
       return <div className="advisor-candidates">

@@ -39,7 +39,7 @@
 .map-layout .visual-offer .fate-list > li:nth-child(3n), .map-layout .visual-offer .fate-list > li:last-child { border-inline-end: 0; }
 .visual-offer .fate-title { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .visual-offer .fate-list > li > .fate-art { width: 100%; max-width: 192px; margin: 0 auto 16px; }
-.map-layout .visual-offer .fate-title h3 { font-size: 21px; overflow-wrap: anywhere; }
+.map-layout .visual-offer .fate-title h3 { font-size: 20px; overflow-wrap: anywhere; }
 .visual-offer .fate-list:has(.recommendation-label) > li:not(:has(.recommendation-label)) { padding-top: 48px; }
 .visual-offer .recommendation-label { justify-content: flex-start; min-height: 20px; }
 .visual-offer .recommendation-label .app-icon { width: 16px; height: 16px; }
@@ -61,7 +61,7 @@
 .visual-offer .candidate-plan { margin-top: 4px; }
 .visual-offer .candidate-plan > .panel-trigger { width: 100%; text-align: center; }
 .visual-offer .provisional-fate .primary-choice { background: var(--warning); color: var(--background); }
-.visual-offer .provisional-fate .primary-choice:hover:not(:disabled) { background: var(--warning); color: var(--background); }
+.visual-offer .provisional-fate .primary-choice:hover:not(:disabled) { background: color-mix(in srgb, var(--warning) 82%, var(--text)); color: var(--background); }
 .choice-reminder { justify-content: flex-start; margin-top: 12px; font-size: 13px; color: var(--muted); }
 .advisor-caveats.detail-panel > .panel-trigger { display: inline-flex; align-items: center; gap: 8px; }
 .advisor-caveats.detail-panel > .panel-trigger .app-icon { width: 18px; height: 18px; }
@@ -110,7 +110,8 @@
 .is-compact .reward-unit span:not(.reward-symbol) { font-size: 13px; }
 .is-compact .reward-unit small { flex-basis: 100%; }
 .collected-fates li > div > .tier-mark { display: flex; margin-top: 4px; }
-.collected-fates li { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 8px; }
+.collected-fates li { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 8px 12px; align-items: start; }
+.collected-fates .exclusion-control { margin-block: 8px 0; }
 .collected-fates .fate-art { width: 48px; }
 .collected-fates .fate-art.is-unavailable span { display: none; }
 .collected-fates .fate-art.is-unavailable .app-icon { width: 24px; height: 24px; }
@@ -121,6 +122,23 @@
 .compact-source .dropzone > small { flex-basis: 100%; font-size: 13px; color: var(--muted); }
 .reward-breakdown dt .reward-symbol { width: 24px; height: 24px; vertical-align: middle; margin-right: 8px; }
 .reward-uncertainty { color: var(--warning); }
+/* Secondary decision tools share one compact row; the advice follows directly. */
+.decision-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding-block: 16px 4px; }
+.decision-tools > .detail-panel.reward-settings, .decision-tools > .league-challenge-action { margin: 0; padding: 0; border: 0; }
+.decision-tools > .outline-button, .decision-tools .panel-trigger { min-height: 40px; padding: 8px 14px; font-size: 14px; }
+.manual-entry-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.manual-entry-button .app-icon { width: 18px; height: 18px; }
+.map-layout .decision-tools + .advisor-outcome, .map-layout .decision-tools + .last-offer-control { margin-top: 8px; }
+/* The empty state keeps one primary action; other tools sit together underneath. */
+.secondary-tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 24px; }
+.capture-start .secondary-tools > * { margin: 0; padding: 0; border: 0; }
+.capture-start .dropzone:not(.has-image) .outline-button { background: transparent; color: var(--accent); border-color: var(--accent); }
+.capture-start .dropzone:not(.has-image) .outline-button:hover:not(:disabled) { background: var(--surface-raised); color: var(--accent); }
+/* Size the comparison to the cards on screen instead of leaving an empty column. */
+@media (min-width: 761px) {
+  .visual-offer .fate-list:has(> li:only-child) { grid-template-columns: minmax(0, 420px); }
+  .visual-offer .fate-list:has(> li:nth-child(2):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (min-width: 1001px) and (max-width: 1200px) {
   .collector-grid.map-layout { grid-template-columns: minmax(0, 1fr); }
   .map-sidebar { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }

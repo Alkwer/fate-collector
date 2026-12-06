@@ -342,7 +342,6 @@ export default function App() {
         <button className={tab === 'guide' ? 'active' : ''} aria-current={tab === 'guide' ? 'page' : undefined} onClick={() => setTab('guide')}><AppIcon name="question" />Guide</button>
         <button className={`diagnostics-nav ${tab === 'diagnostics' ? 'active' : ''}`} aria-current={tab === 'diagnostics' ? 'page' : undefined} onClick={() => setTab('diagnostics')}><AppIcon name="tools" />Diagnostics</button>
       </nav>
-      <p className="shell-note">Your evidence.<br />Your next decision.</p>
     </div></header>
     <div className="main-area">
     <main id="main" className="workspace" tabIndex={-1}>
